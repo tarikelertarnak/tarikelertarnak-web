@@ -223,52 +223,42 @@ function DownloadCombobox({
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const inputRef = useRef<HTMLInputElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{
     top: number
-    left?: number
-    right?: number
-  } | null>(null)
+    left: number
+    ready: boolean
+  }>({ top: 0, left: 0, ready: false })
 
   useEffect(() => {
     inputRef.current?.focus()
   }, [])
 
   /*
-    KONUMLANDIRMA — yeniden yazıldı (2026-10-05, kullanıcı).
+    KONUMLANDIRMA — 2026-12-19 (Boss: "butona basıyorum içi uygun yerde açılmıyor").
 
-    Belirti: menü butondan "çok uzakta, yukarıda ve sağda" görünüyordu.
+    KÖK NEDEN: menü boyutu sabit `MENU_W=288 / MENU_H=320` SANILIYORDU.
+    İçerik azken (örn. sadece arama + ZIP) gerçek menü ~80px olmasına rağmen
+    320px varsayılip `top = r.top - 8 - 320` hesaplanıyor; menü butondan
+    kopup kartın içine, yukarıda görünüyordu. Sabit tahmin KALDIRILDI.
 
-    KÖK NEDEN (iki ayrı hata):
-      1. `top = r.bottom + GAP` — menü HER ZAMAN aşağıda açılıyordu. Kartın
-         altındaysa ekranı taşıyor, üstte yer varken bile aşağı zorlanıyordu.
-         Yukarı açma hiç denenmiyordu.
-      2. `anchorRef` chevron'a değil, iki parçalı butonun WRAPPER'ına
-         bağlıydı; ayırıcı çizginin x konumu hiç ölçülmüyordu.
-
-    İstenen davranış (birebir uygulandı):
-      - Menü, indirme ikonu ile chevron arasındaki AYIRICI ÇİZGİNİN x
-        konumuna hizalı. Yani `anchorX = wrapperSol + indirmeParçasıGenişliği`.
-      - Yer varsa ÜSTTE: menünün alt-sağ köşesi çizgide.
-      - Üstte yer yoksa ALTta: menünün üst-sağ köşesi çizgide.
-      - Sağda yer varsa uygun köşe hizalanıp menü sağa da açılabilir.
-      - `GAP = 8` bitişik ama üst üste binmiyor.
-      - Kenarlardan en az `PAD = 8` içeride; ekran dışına asla taşmaz.
-      - Scroll/resize'da yeniden hesaplanır (mevcutti, korundu).
-
-    Ölçüm `getBoundingClientRect` ile alınır, portal `position: fixed` basar —
-    transform'lı bir kartın içinde `absolute` kullansaydık kartla birlikte
-    kayardı, portal bunu bitiriyor.
+    Şimdi menü `visibility:hidden` render edilir, GERÇEK boyutu
+    `offsetWidth/offsetHeight` ile ölçülür (transform'dan etkilenmez), sonra
+    konum hesaplanıp görünür yapılır. Dikey: üstte yer varsa üstte (alt kenar
+    butona GAP uzaklıkta), yoksa altta. Yatay: ayırıcı çizgiye hizalı, ekran
+    kenarlarından en az PAD içeride. Scroll/resize/seçenek değişiminde yeniden.
   */
   useLayoutEffect(() => {
-    const MENU_W = 288
-    const MENU_H = 320
+    const menu = menuRef.current
+    const chevron = anchorRef.current
+    if (!menu || !chevron)
+      return
     const GAP = 8
     const PAD = 8
     const calc = () => {
-      const chevron = anchorRef.current
-      if (!chevron)
-return
       const r = chevron.getBoundingClientRect()
+      const mw = menu.offsetWidth
+      const mh = menu.offsetHeight
       const viewW = window.innerWidth
       const viewH = window.innerHeight
 
@@ -287,18 +277,18 @@ return
       const spaceBelow = viewH - r.bottom - PAD
 
       let top: number
-      if (spaceAbove >= MENU_H + GAP) {
-        top = r.top - GAP - MENU_H
+      if (spaceAbove >= mh + GAP) {
+        top = r.top - GAP - mh
       }
- else if (spaceBelow >= MENU_H + GAP) {
+ else if (spaceBelow >= mh + GAP) {
         top = r.bottom + GAP
       }
  else {
         // Sığan tarafa dayayıp ekran kenarına yapış (asla taşma).
         top
           = spaceAbove >= spaceBelow
-            ? Math.max(PAD, r.top - GAP - MENU_H)
-            : Math.min(viewH - MENU_H - PAD, r.bottom + GAP)
+            ? Math.max(PAD, r.top - GAP - mh)
+            : Math.min(viewH - mh - PAD, r.bottom + GAP)
       }
 
       /*
@@ -309,21 +299,21 @@ return
           c) Sığmıyorsa sola doğru açılır.
           d) Ekran kenarlarından en az PAD içeride kalır.
       */
-      const leftward = dividerX - MENU_W
+      const leftward = dividerX - mw
       const rightward = dividerX
       let left: number
       if (leftward >= PAD) {
         left = leftward
       }
- else if (rightward + MENU_W + PAD <= viewW) {
+ else if (rightward + mw + PAD <= viewW) {
         left = rightward
       }
  else {
         // Ne sola ne sağa sığar → ekran kenarına dayayıp clamp et.
-        left = Math.max(PAD, Math.min(leftward, viewW - MENU_W - PAD))
+        left = Math.max(PAD, Math.min(leftward, viewW - mw - PAD))
       }
 
-      setPos({ top, left })
+      setPos({ top, left, ready: true })
     }
     calc()
     window.addEventListener('resize', calc)
@@ -332,7 +322,7 @@ return
       window.removeEventListener('resize', calc)
       window.removeEventListener('scroll', calc, true)
     }
-  }, [anchorRef, buttonRef])
+  }, [anchorRef, buttonRef, options])
 
   // The user's platform first, then the standard order.
   const sortedOS = useMemo<OSKey[]>(() => {
@@ -507,10 +497,15 @@ next.delete(opt.url)
 
   return createPortal(
     <motion.div
+      ref={menuRef}
       initial={{ opacity: 0, y: -6, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.12, ease: 'easeOut' }}
-      style={pos ?? undefined}
+      style={{
+        top: pos.top,
+        left: pos.left,
+        visibility: pos.ready ? 'visible' : 'hidden',
+      }}
       className="fixed z-[1000] w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-[var(--radius-md)] border border-surface-border bg-surface-1 shadow-none"
     >
       <div className="border-b border-surface-border p-2">
