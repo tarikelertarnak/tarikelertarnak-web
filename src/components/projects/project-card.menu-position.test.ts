@@ -26,4 +26,12 @@ describe('project-card · indirme menüsü konumu', () => {
   it('ölçüm bitene kadar menü gizli (visibility:hidden)', () => {
     expect(src).toContain('visibility: pos.ready ? \'visible\' : \'hidden\'')
   })
+
+  it('konumlandırma kritik stilleri inline (CSS utility üretilmiyor)', () => {
+    // Üretim CSS'inde `fixed` / `w-72` / `z-[1000]` sınıfları yok; sınıfa
+    // güvenince menü position:static kalıp sayfa akışına düşüyordu.
+    expect(src).toContain('position: \'fixed\'')
+    expect(src).toContain('zIndex: 1000')
+    expect(src).toContain('width: 288')
+  })
 })

@@ -501,12 +501,24 @@ next.delete(opt.url)
       initial={{ opacity: 0, y: -6, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.12, ease: 'easeOut' }}
+      /* Kritik konumlandırma stilleri INLINE: üretim CSS'inde `fixed` /
+         `w-72` / `z-[1000]` utility'leri üretilmiyor (@source glob'u build'de
+         `**` kaybediyor). Sınıflara güvenince menü `position:static` kalıp
+         sayfa akışında top~3000'e düşüyordu. Inline always wins. */
       style={{
+        position: 'fixed',
+        zIndex: 1000,
+        width: 288,
+        maxWidth: 'calc(100vw - 1rem)',
+        overflow: 'hidden',
+        borderRadius: 'var(--radius-md)',
+        border: '1px solid var(--tsurface-border)',
+        background: 'var(--tsurface-1)',
         top: pos.top,
         left: pos.left,
         visibility: pos.ready ? 'visible' : 'hidden',
       }}
-      className="fixed z-[1000] w-72 max-w-[calc(100vw-1rem)] overflow-hidden rounded-[var(--radius-md)] border border-surface-border bg-surface-1 shadow-none"
+      className="shadow-none"
     >
       <div className="border-b border-surface-border p-2">
         <div className="relative">
