@@ -180,13 +180,6 @@ interface DownloadComboboxProps {
    * (üstte/altta yer var mı) — bkz. `calc()`.
    */
   anchorRef: React.RefObject<HTMLElement | null>
-  /**
-   * İki parçalı butonun TAMAMI (`SplitButton` sarmalayıcısı). Menünün yatay
-   * hizası chevron'a değil, indirme ikonu ile chevron arasındaki AYIRICI
-   * ÇİZGİYE bağlı; çizgi = wrapper'ın solu + sol parçanın genişliği, yani
-   * `wrapperSol − chevronSol` farkı. `anchorRef` tek başına yetmiyor.
-   */
-  buttonRef: React.RefObject<HTMLElement | null>
   /** Only GitHub repos get the "Latest" group (non-GitHub projects have no releases). */
   showLatest: boolean
 }
@@ -216,7 +209,6 @@ function DownloadCombobox({
   currentUrl,
   onSelect,
   anchorRef,
-  buttonRef,
   showLatest,
 }: DownloadComboboxProps) {
   const { t } = useT()
@@ -263,14 +255,11 @@ function DownloadCombobox({
       const viewH = window.innerHeight
 
       /*
-        AYIRICI ÇİZGİNİN x KONUMU — istenen hizalama noktası.
-        Çizgi, sol parçanın (indirme ikonu) sağ kenarıyla sağ parçanın
-        (chevron) sol kenarı arasında, yani wrapper'ın solundan sol
-        parçanın genişliği kadar içeride. `buttonRef` wrapper'ı verir; yoksa
-        chevron'un solu (sol parça genişliği = 0 varsayımı).
+        AYIRICI ÇİZGİNİN x KONUMU — chevron'un SOL kenarı (r.left).
+        wrapper solu (`buttonRef`) indirme ikonunu da kapsar; ona hizalamak
+        menüyü ~40px sola kaydırıp butondan koparır (2026-12-19 ölçümü).
       */
-      const wrapLeft = buttonRef.current?.getBoundingClientRect().left
-      const dividerX = wrapLeft ?? r.left
+      const dividerX = r.left
 
       // Dikey: önce ÜSTTE yer var mı? (menünün alt kenarı butonun üstünde)
       const spaceAbove = r.top - PAD
@@ -322,7 +311,7 @@ function DownloadCombobox({
       window.removeEventListener('resize', calc)
       window.removeEventListener('scroll', calc, true)
     }
-  }, [anchorRef, buttonRef, options])
+  }, [anchorRef, options])
 
   // The user's platform first, then the standard order.
   const sortedOS = useMemo<OSKey[]>(() => {
@@ -982,8 +971,6 @@ export function ProjectCard({ project }: { project: ProjectItem }) {
   const [comboboxOpen, setComboboxOpen] = useState(false)
   const comboboxRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  /** İki parçalı butonun sarmalayıcısı — menü hizası ayırıcı çizgiye bağlı. */
-  const splitWrapRef = useRef<HTMLDivElement>(null)
 
   // GitHub projesi: srcLink/projectLink'ten repo kimliği çıkarılır.
   const githubRepo = useMemo(
@@ -1278,7 +1265,6 @@ continue
             {downloadOptions.length > 0 && (
               <div className="relative shrink-0 self-center" ref={comboboxRef}>
                 <SplitButton
-                  ref={splitWrapRef}
                   parts={[
                       {
                         'href': currentDownloadUrl ?? '#',
@@ -1305,7 +1291,6 @@ continue
                     options={downloadOptions}
                     currentUrl={currentDownloadUrl}
                     anchorRef={triggerRef}
-                    buttonRef={splitWrapRef}
                     showLatest={isGithub}
                     onSelect={(url) => {
                       setComboboxOpen(false)

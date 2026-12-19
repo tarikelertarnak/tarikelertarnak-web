@@ -34,4 +34,9 @@ describe('project-card · indirme menüsü konumu', () => {
     expect(src).toContain('zIndex: 1000')
     expect(src).toContain('width: 288')
   })
+
+  it('yatay hiza chevron sol kenarı (r.left), wrapper solu değil', () => {
+    expect(src).toContain('const dividerX = r.left')
+    expect(src).not.toContain('const dividerX = wrapLeft')
+  })
 })
