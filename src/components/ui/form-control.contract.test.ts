@@ -87,9 +87,9 @@ describe('form control tek tasarım dili', () => {
   })
 
   it('combobox ve hızlı iletişim panelleri aynı kabuk dilini kullanıyor', () => {
+    // cv-picker 2026-12-19'da combobox'tan tek butona döndü (Boss isteği).
     for (const file of [
       'src/components/ui/searchable-combobox.tsx',
-      'src/components/ui/cv-picker.tsx',
       'src/components/ui/country-select.tsx',
       'src/components/contact-quick-menu.tsx',
     ]) {
