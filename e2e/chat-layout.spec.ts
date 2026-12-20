@@ -35,3 +35,5 @@ test('/chat: "Sohbet" baslik blogu kaldirildi (geri gelmesin)', async ({ page })
   // Başlık kaldırıldı; `main` içinde hiç başlık öğesi kalmamalı (2026-10-13).
   await expect(page.locator('main h1, main h2')).toHaveCount(0)
 })
+
+// pair-extraordinaire collaboration marker
