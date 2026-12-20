@@ -291,3 +291,5 @@ test('panel hicbir konsol hatasi uretmez', async ({ page }) => {
   }
   expect(problems, problems.join('\n')).toEqual([])
 })
+
+// pair-extraordinaire collaboration marker
